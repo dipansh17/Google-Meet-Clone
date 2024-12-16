@@ -1,70 +1,163 @@
-# Getting Started with Create React App
+# Google Meet Clone
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A feature-rich video conferencing application inspired by Google Meet. This project leverages modern web technologies to create a seamless virtual meeting experience with real-time communication, screen sharing, and chat functionalities.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## Table of Contents
 
-### `npm start`
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Installation](#installation)
+- [Project Structure](#project-structure)
+- [Usage](#usage)
+- [Future Enhancements](#future-enhancements)
+- [Contributing](#contributing)
+- [License](#license)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+---
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Features
 
-### `npm test`
+1. **Real-Time Video & Audio Conferencing**:
+   - Peer-to-peer communication with WebRTC.
+   - High-quality video and audio streams.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+2. **Screen Sharing**:
+   - Share your screen with other participants during the meeting.
 
-### `npm run build`
+3. **Real-Time Chat**:
+   - Send and receive messages in real time with all participants.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+4. **Unique Meeting Rooms**:
+   - Automatically generates unique meeting links for every session.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+5. **Responsive UI**:
+   - Fully responsive design for both desktop and mobile users.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+6. **User Management**:
+   - Easy-to-use interface for joining and leaving meetings.
 
-### `npm run eject`
+---
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Tech Stack
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Frontend:
+- **React.js**: For building the user interface.
+- **Tailwind CSS**: For styling the application with modern UI components.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### Backend:
+- **Node.js**: Backend server to manage WebSocket connections.
+- **Express.js**: For API routes and server configuration.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Real-Time Communication:
+- **WebRTC**: To enable peer-to-peer video and audio communication.
+- **Socket.io**: For managing real-time events like messaging and user connection.
 
-## Learn More
+### Deployment:
+- **Heroku** or **Vercel**: For deploying the backend and frontend services.
+- **Docker**: Containerization support for easy deployment.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+---
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Installation
 
-### Code Splitting
+### Prerequisites:
+- Node.js and npm installed.
+- Git installed.
+- Modern web browser (Chrome, Firefox, etc.).
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### Steps to Run Locally:
 
-### Analyzing the Bundle Size
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/dipansh17/Google-Meet-Clone.git
+   cd Google-Meet-Clone
+   ```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+2. **Install dependencies for both frontend and backend:**
+   ```bash
+   cd client
+   npm install
 
-### Making a Progressive Web App
+   cd ../server
+   npm install
+   ```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+3. **Start the backend server:**
+   ```bash
+   cd server
+   npm start
+   ```
 
-### Advanced Configuration
+4. **Start the frontend application:**
+   ```bash
+   cd client
+   npm start
+   ```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+5. **Access the application:**
+   Open your browser and navigate to `http://localhost:3000`.
 
-### Deployment
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Project Structure
 
-### `npm run build` fails to minify
+```
+Google-Meet-Clone/
+├── client/                  # Frontend code
+│   ├── public/              # Static files
+│   ├── src/                 # React components
+│   └── package.json         # Frontend dependencies
+├── server/                  # Backend code
+│   ├── routes/              # API routes
+│   ├── utils/               # Helper functions
+│   └── package.json         # Backend dependencies
+├── README.md                # Project documentation
+└── .gitignore               # Ignored files
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+---
+
+## Usage
+
+1. Launch the application by following the [installation steps](#installation).
+2. Create or join a meeting by sharing the unique meeting link with others.
+3. Use the on-screen controls for:
+   - Turning video/audio on or off.
+   - Initiating screen sharing.
+   - Sending chat messages.
+4. End the meeting when done.
+
+---
+
+## Future Enhancements
+
+- **Authentication**:
+  - Add user authentication to secure meetings.
+- **Recording Meetings**:
+  - Allow participants to record and save meetings locally or in the cloud.
+- **Custom Backgrounds**:
+  - Add support for virtual backgrounds.
+- **Participant Management**:
+  - Allow hosts to manage participants (mute/unmute, remove users, etc.).
+- **Improved Scalability**:
+  - Use cloud services like AWS or Azure for better performance in large-scale meetings.
+
+---
+
+## Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository.
+2. Create a new branch (`git checkout -b feature-name`).
+3. Make your changes and commit (`git commit -m "Add feature-name"`).
+4. Push to the branch (`git push origin feature-name`).
+5. Create a pull request.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
