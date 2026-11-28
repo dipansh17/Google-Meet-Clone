@@ -119,6 +119,28 @@ Google-Meet-Clone/
 
 ---
 
+## LiveKit Setup
+
+Start the local LiveKit media server with Docker:
+
+```powershell
+npm run livekit:start
+```
+
+Start React and the local token server together:
+
+```powershell
+npm run dev
+```
+
+The local development setup uses LiveKit's `devkey` and `secret` credentials. Open `http://localhost:3000` and enter any room code. Stop the media server with:
+
+```powershell
+npm run livekit:stop
+```
+
+For a deployed or shared environment, replace the development credentials with a secure LiveKit deployment and set `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `REACT_APP_LIVEKIT_URL` in `.env.local`. Never expose `LIVEKIT_API_SECRET` in React code.
+
 ## Usage
 
 1. Launch the application by following the [installation steps](#installation).
