@@ -1,5 +1,7 @@
 # Google Meet Clone
 
+🌐 **Live demo:** [https://google-meet-prod.up.railway.app](https://google-meet-prod.up.railway.app)
+
 A feature-rich video conferencing application inspired by Google Meet. This project leverages modern web technologies to create a seamless virtual meeting experience with real-time communication, screen sharing, and chat functionalities.
 
 ---
