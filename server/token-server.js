@@ -9,7 +9,10 @@ const port = process.env.PORT || process.env.TOKEN_SERVER_PORT || 3001;
 const buildDirectory = require("path").join(__dirname, "..", "build");
 const apiKey = process.env.LIVEKIT_API_KEY || "devkey";
 const apiSecret = process.env.LIVEKIT_API_SECRET || "secret";
-const liveKitHost = process.env.LIVEKIT_API_HOST || "http://localhost:7880";
+const liveKitUrl = process.env.LIVEKIT_URL || "";
+const liveKitHost = process.env.LIVEKIT_API_HOST
+  || liveKitUrl.replace(/^wss:\/\//, "https://").replace(/^ws:\/\//, "http://")
+  || "http://localhost:7880";
 const roomService = new RoomServiceClient(liveKitHost, apiKey, apiSecret);
 
 app.use(cors({ origin: true }));
@@ -163,11 +166,15 @@ app.get("/api/rooms/:roomName/participants", async (request, response) => {
   }
 });
 
+app.get("/health", (_request, response) => {
+  response.status(200).json({ status: "ok", liveKitHost });
+});
+
 app.use(express.static(buildDirectory));
 app.get("/{*splat}", (_request, response) => {
   response.sendFile(require("path").join(buildDirectory, "index.html"));
 });
 
-app.listen(port, () => {
-  console.log(`Meetify LiveKit server listening on http://localhost:${port}`);
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Meetify LiveKit server listening on 0.0.0.0:${port}`);
 });

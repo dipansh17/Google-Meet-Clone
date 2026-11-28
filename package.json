@@ -21,6 +21,7 @@
   },
   "proxy": "http://localhost:3001",
   "scripts": {
+    "postinstall": "npm run build",
     "start": "node server/token-server.js",
     "client": "react-scripts start",
     "server": "node server/token-server.js",
