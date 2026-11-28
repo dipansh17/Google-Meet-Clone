@@ -1,5 +1,9 @@
 require("dotenv").config({ path: require("path").join(__dirname, "..", ".env.local") });
 
+if (!globalThis.crypto?.getRandomValues) {
+  globalThis.crypto = require("node:crypto").webcrypto;
+}
+
 const express = require("express");
 const cors = require("cors");
 const { AccessToken, RoomServiceClient } = require("livekit-server-sdk");
