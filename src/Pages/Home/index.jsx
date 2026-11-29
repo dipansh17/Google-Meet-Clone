@@ -1,101 +1,66 @@
-// // import { React, useState, useCallback } from "react";
-// // import { useNavigate } from "react-router-dom";
-// // const HomePage = () => {
-// //   const [value, setValue] = useState();
-// //   const navigate = useNavigate();
-// //   const handleJoinRoom = useCallback(() => {
-// //     navigate(`/Room/${value}`);
-// //   }, [navigate, value]);
-// //   return (
-// //     <div>
-// //       <h1 style={{ color: "red" }}>For testing Purpose use room code 12!</h1>
-// //       <input
-// //         value={value}
-// //         onChange={(e) => setValue(e.target.value)}
-// //         type="text"
-// //         placeholder="Enter Room Code"
-// //       />
-// //       <button onClick={handleJoinRoom}>Join</button>
-// //     </div>
-// //   );
-// // };
-// // export default HomePage;
-// import React, { useState, useCallback } from "react";
-// import { useNavigate } from "react-router-dom";
-
-// const HomePage = () => {
-//   const [value, setValue] = useState("");
-//   const navigate = useNavigate();
-
-//   const handleJoinRoom = useCallback(() => {
-//     navigate(`/Room/${value}`);
-//   }, [navigate, value]);
-
-//   return (
-//     <div>
-//       <h1 style={{ color: "red" }}>For testing Purpose use room code 12!</h1>
-
-//       <input
-//         value={value}
-//         onChange={(e) => setValue(e.target.value)}
-//         type="text"
-//         placeholder="Enter Room Code"
-//         style={{
-//           padding: "8px",
-//           fontSize: "16px",
-//           marginBottom: "16px",
-//         }}
-//       />
-//       <button
-//         onClick={handleJoinRoom}
-//         style={{
-//           padding: "8px 16px",
-//           fontSize: "16px",
-//           backgroundColor: "blue",
-//           color: "white",
-//           border: "none",
-//           borderRadius: "4px",
-//         }}
-//       >
-//         Join
-//       </button>
-//     </div>
-//   );
-// };
-
-// export default HomePage;
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import PreCallCheck from "../../components/PreCallCheck";
 import "./Home.css";
 
-function VideoIcon() {
+function BrandMark() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M14.5 7.5H5.75A2.75 2.75 0 0 0 3 10.25v3.5A2.75 2.75 0 0 0 5.75 16.5h8.75A2.75 2.75 0 0 0 17.25 13.75v-3.5A2.75 2.75 0 0 0 14.5 7.5Z" />
-      <path d="m17.25 10.35 3.1-2.08c.72-.48 1.65.03 1.65.91v5.64c0 .88-.93 1.39-1.65.91l-3.1-2.08v-3.3Z" />
+    <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <rect x="2" y="5" width="16" height="18" rx="3" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M18 11.2 26 6.8v14.4l-8-4.4v-5.6Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="10" cy="14" r="2.2" fill="currentColor" />
     </svg>
   );
 }
 
-function ShieldIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2.75 19 5.5v5.25c0 4.7-2.85 8.8-7 10.5-4.15-1.7-7-5.8-7-10.5V5.5l7-2.75Z" />
-      <path d="m9.1 12.05 1.85 1.85 4-4" />
-    </svg>
-  );
+/**
+ * Extracts a clean room code whether the user typed `k7p-9m2q-w4r`
+ * or pasted a full invite URL like `https://host/Room/k7p-9m2q-w4r?role=guest`.
+ */
+function normalizeRoomInput(rawValue) {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return "";
+
+  const roomPathMatch = trimmed.match(/\/Room\/([^/?#\s]+)/i);
+  if (roomPathMatch && roomPathMatch[1]) {
+    try {
+      return decodeURIComponent(roomPathMatch[1]).trim().toLowerCase();
+    } catch (_error) {
+      return roomPathMatch[1].trim().toLowerCase();
+    }
+  }
+
+  return trimmed.toLowerCase();
+}
+
+function formatLocalClock(date) {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(date);
+  } catch (_error) {
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
 }
 
 export default function HomePage() {
-  const [roomCode, setRoomCode] = useState("");
-  const [error, setError] = useState("");
+  const [roomInput, setRoomInput] = useState("");
+  const [hostError, setHostError] = useState("");
+  const [joinError, setJoinError] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   const handleHost = async () => {
-    setError("");
+    setHostError("");
     setIsCreating(true);
     try {
       const response = await fetch("/api/rooms/create", { method: "POST" });
@@ -103,19 +68,21 @@ export default function HomePage() {
       if (!response.ok) throw new Error(data.error || "Could not create the meeting.");
       navigate(`/Room/${encodeURIComponent(data.roomName)}?role=host&host=${encodeURIComponent(data.hostIdentity)}`);
     } catch (requestError) {
-      setError(requestError.message);
+      setHostError(requestError.message || "Could not reach the meeting server.");
     } finally {
       setIsCreating(false);
     }
   };
 
-  const handleJoin = async () => {
-    const code = roomCode.trim().toLowerCase();
+  const handleJoin = async (event) => {
+    if (event) event.preventDefault();
+    const code = normalizeRoomInput(roomInput);
     if (!code) {
-      setError("Please enter a meeting code.");
+      setJoinError("Enter a room code or paste an invite link.");
       return;
     }
-    setError("");
+
+    setJoinError("");
     setIsChecking(true);
     try {
       const response = await fetch("/api/rooms/check", {
@@ -127,76 +94,155 @@ export default function HomePage() {
       if (!response.ok) throw new Error(data.error || "This meeting could not be found.");
       navigate(`/Room/${encodeURIComponent(data.roomName)}?role=guest`);
     } catch (requestError) {
-      setError(requestError.message);
+      setJoinError(requestError.message || "Could not verify the room code.");
     } finally {
       setIsChecking(false);
     }
   };
 
-  const handleKeyDown = (event) => {
-    if (event.key === "Enter") handleJoin();
-  };
+  const normalizedPreview = normalizeRoomInput(roomInput);
+  const showExtractedCode = roomInput.includes("/Room/") && normalizedPreview;
 
   return (
-    <div className="home">
-      <header className="home-header">
-        <div className="brand" aria-label="Meetify">
-          <div className="brand-mark" aria-hidden="true"><VideoIcon /></div>
-          <span>Meetify</span>
+    <div className="foyer">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
+      <header className="foyer-header">
+        <div className="foyer-brand">
+          <span className="foyer-brand-mark" aria-hidden="true">
+            <BrandMark />
+          </span>
+          <span className="foyer-brand-name">Meetify</span>
+          <span className="foyer-brand-tag">Private Video</span>
         </div>
-        <div className="header-status"><span /> Rooms are private</div>
+
+        <div className="foyer-header-meta">
+          <time className="foyer-clock" dateTime={now.toISOString()}>
+            {formatLocalClock(now)}
+          </time>
+          <span className="foyer-divider-dot" aria-hidden="true" />
+          <span className="foyer-policy">
+            <span className="foyer-policy-dot" aria-hidden="true" />
+            Host-gated lobby
+          </span>
+        </div>
       </header>
 
-      <main className="home-main">
-        <section className="home-intro">
-          <p className="eyebrow">Simple, private video calls</p>
-          <h1>Make room for<br />a real conversation.</h1>
-          <p className="intro-copy">Create a meeting in one click, share the code, and talk face to face—without the clutter.</p>
+      <main id="main-content" className="foyer-main">
+        <section className="foyer-stage" aria-labelledby="foyer-heading">
+          <p className="foyer-eyebrow">No accounts · Up to 20 participants</p>
+          <h1 id="foyer-heading" className="foyer-title">
+            Clear space for real conversation.
+          </h1>
+          <p className="foyer-lead">
+            Open an instant video room, share the ten-character code, and admit guests one by one from your waiting room.
+          </p>
 
-          <div className="action-stack">
-            <button className="host-btn" type="button" onClick={handleHost} disabled={isCreating}>
-              <span className="button-icon" aria-hidden="true">＋</span>
-              {isCreating ? "Opening room..." : "Start a meeting"}
+          <div className="foyer-primary-actions">
+            <button
+              className="btn-primary"
+              type="button"
+              onClick={handleHost}
+              disabled={isCreating}
+            >
+              <span>{isCreating ? "Opening room..." : "Start a new room"}</span>
+              <span className="btn-arrow" aria-hidden="true">
+                {isCreating ? "···" : "→"}
+              </span>
             </button>
-            <span className="action-note">No account needed</span>
+            <span className="foyer-action-note">Opens immediately as host</span>
           </div>
+
+          {hostError && (
+            <p className="foyer-alert" role="alert">
+              {hostError}
+            </p>
+          )}
+
+          <PreCallCheck />
         </section>
 
-        <section className="join-panel" aria-labelledby="join-heading">
-          <div className="join-panel-top">
-            <div>
-              <p className="panel-kicker">Have an invite?</p>
-              <h2 id="join-heading">Join a meeting</h2>
+        <aside className="foyer-sidebar" aria-label="Join room and session details">
+          <section className="join-box" aria-labelledby="join-heading">
+            <div className="join-box-header">
+              <p className="join-kicker">Invited to a call?</p>
+              <h2 id="join-heading" className="join-title">
+                Join a room
+              </h2>
             </div>
-            <div className="lock-mark" aria-hidden="true"><ShieldIcon /></div>
-          </div>
 
-          <label htmlFor="room-code">Meeting code</label>
-          <div className="join-row">
-            <input
-              id="room-code"
-              type="text"
-              className="room-input"
-              placeholder="Enter code"
-              value={roomCode}
-              onChange={(event) => setRoomCode(event.target.value)}
-              onKeyDown={handleKeyDown}
-              autoComplete="off"
-            />
-            <button className="join-btn" type="button" onClick={handleJoin} disabled={isChecking}>
-              {isChecking ? "Checking..." : "Join room"}
-              {!isChecking && <span aria-hidden="true">→</span>}
-            </button>
-          </div>
-          {error && <p className="home-error" role="alert">{error}</p>}
-        </section>
+            <form className="join-form" onSubmit={handleJoin} noValidate>
+              <label htmlFor="room-code" className="join-label">
+                Room code or invite link
+              </label>
+              <div className="join-controls">
+                <input
+                  id="room-code"
+                  type="text"
+                  className="join-input"
+                  placeholder="e.g. k7p-9m2q-w4r"
+                  value={roomInput}
+                  onChange={(event) => {
+                    setRoomInput(event.target.value);
+                    if (joinError) setJoinError("");
+                  }}
+                  aria-invalid={Boolean(joinError)}
+                  aria-describedby={joinError ? "room-code-error" : "room-code-hint"}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button className="btn-secondary" type="submit" disabled={isChecking}>
+                  <span>{isChecking ? "Checking..." : "Join room"}</span>
+                  {!isChecking && (
+                    <span className="btn-arrow" aria-hidden="true">
+                      →
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              <p id="room-code-hint" className="join-hint">
+                {showExtractedCode
+                  ? `Will join room ${normalizedPreview}`
+                  : "Format: xxx-yyyy-zzz. Guests enter the waiting room first."}
+              </p>
+
+              {joinError && (
+                <p id="room-code-error" className="foyer-alert" role="alert">
+                  {joinError}
+                </p>
+              )}
+            </form>
+          </section>
+
+          <section className="spec-ledger" aria-labelledby="spec-heading">
+            <h2 id="spec-heading" className="spec-heading">
+              Room mechanics
+            </h2>
+            <dl className="spec-list">
+              <div className="spec-row">
+                <dt>Admission</dt>
+                <dd>Host approves every guest before audio or video connects</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Capacity</dt>
+                <dd>Up to 20 concurrent participants per room</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Lifecycle</dt>
+                <dd>Rooms close automatically 5 minutes after everyone leaves</dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
       </main>
 
-      <div className="home-footer" aria-hidden="true">
-        <span>01</span>
-        <div />
-        <span>Private by default</span>
-      </div>
+      <footer className="foyer-footer">
+        <span>Browser-native WebRTC via LiveKit</span>
+        <span>No sign-in or downloads required</span>
+      </footer>
     </div>
   );
 }

@@ -1,21 +1,151 @@
-* { box-sizing: border-box; }
+/* ==========================================================================
+   Meetify Design System Tokens
+   Visual Direction: Quiet Studio / Swiss Editorial Utility
+   ========================================================================== */
 
-html, body, #root { min-width: 320px; min-height: 100%; }
+:root {
+  /* Color Palette — Light Foyer */
+  --bg-canvas: #f6f5f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eeece4;
+  --ink-primary: #141916;
+  --ink-secondary: #37403a;
+  --ink-muted: #5a635d;
+  --border-hairline: #dfddd5;
+  --border-strong: #c6c3b8;
+
+  /* Brand & Semantic Accents */
+  --accent: #1b5e3f;
+  --accent-hover: #144830;
+  --accent-soft: #e9f1ec;
+  --accent-ink: #ffffff;
+  --danger: #a8382b;
+  --danger-hover: #8d2d22;
+  --danger-soft: #fdf2f0;
+
+  /* Color Palette — Dark Meeting Stage */
+  --stage-bg: #111512;
+  --stage-surface: #1a201c;
+  --stage-surface-hover: #232b26;
+  --stage-ink: #eceae2;
+  --stage-muted: #9da6a0;
+  --stage-border: #2c352f;
+
+  /* Typography */
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-display: clamp(2.375rem, 4.8vw, 4rem);
+  --text-h2: 1.5rem;
+  --text-h3: 1.125rem;
+  --text-body-lg: 1.0625rem;
+  --text-body: 0.9375rem;
+  --text-sm: 0.8125rem;
+  --text-micro: 0.6875rem;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii & Borders */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+}
 
 body {
   margin: 0;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-button, input { font: inherit; }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
-button:focus-visible, input:focus-visible {
-  outline: 3px solid rgba(31, 106, 69, .22);
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-family: var(--font-mono);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-4);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

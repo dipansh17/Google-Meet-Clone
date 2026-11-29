@@ -10,8 +10,83 @@ import {
 import "@livekit/components-styles";
 import "./Room.css";
 
+function formatElapsed(seconds) {
+  const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const secs = String(seconds % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function StudioTopBar({ roomName, role, onLeave }) {
+  const room = useRoomContext();
+  const participants = useParticipants();
+  const [copied, setCopied] = useState(false);
+
+  const handleLeave = () => {
+    room.disconnect(true);
+    onLeave();
+  };
+
+  const handleCopyInvite = async () => {
+    const inviteUrl = `${window.location.origin}/Room/${encodeURIComponent(roomName)}?role=guest`;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+    } catch (_error) {
+      setCopied(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timeout = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+
+  return (
+    <header className="studio-bar">
+      <div className="studio-bar-left">
+        <span className="studio-wordmark">Meetify</span>
+        <span className="studio-sep" aria-hidden="true" />
+        <span className="studio-room-code" title="Room code">
+          {roomName}
+        </span>
+        {role === "host" && (
+          <button
+            type="button"
+            className="studio-copy-btn"
+            onClick={handleCopyInvite}
+          >
+            {copied ? "Invite copied" : "Copy invite"}
+          </button>
+        )}
+        <span className="sr-only" aria-live="polite">
+          {copied ? "Invite link copied to clipboard." : ""}
+        </span>
+      </div>
+
+      <div className="studio-bar-right">
+        <span className="studio-count" aria-label={`${participants.length} participants in room`}>
+          <span className="studio-live-dot" aria-hidden="true" />
+          {participants.length} {participants.length === 1 ? "person" : "people"}
+        </span>
+        <button className="studio-leave-btn" type="button" onClick={handleLeave}>
+          Leave room
+        </button>
+      </div>
+    </header>
+  );
+}
+
 function WaitingRoom({ roomName, participantIdentity }) {
   const [admitted, setAdmitted] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -21,7 +96,9 @@ function WaitingRoom({ roomName, participantIdentity }) {
         const response = await fetch(`/api/rooms/${encodeURIComponent(roomName)}/participants`);
         const data = await response.json();
         const participant = data.participants?.find((item) => item.identity === participantIdentity);
-        if (!cancelled && participant?.attributes?.admissionStatus === "admitted") setAdmitted(true);
+        if (!cancelled && participant?.attributes?.admissionStatus === "admitted") {
+          setAdmitted(true);
+        }
       } catch (_error) {}
     };
 
@@ -33,32 +110,32 @@ function WaitingRoom({ roomName, participantIdentity }) {
     };
   }, [roomName, participantIdentity]);
 
-  if (admitted) return <VideoConference />;
-
-  return (
-    <div className="waiting-room">
-      <div className="waiting-card">
-        <div className="waiting-spinner" />
-        <h2>Waiting for the host</h2>
-        <p>Your request to join <strong>{roomName}</strong> is pending.</p>
-        <p className="waiting-note">Please keep this tab open.</p>
+  if (admitted) {
+    return (
+      <div className="studio-conference-wrap">
+        <VideoConference />
       </div>
-    </div>
-  );
-}
-
-function MeetingLeaveButton({ onLeave }) {
-  const room = useRoomContext();
-
-  const leave = () => {
-    room.disconnect(true);
-    onLeave();
-  };
+    );
+  }
 
   return (
-    <button className="meeting-leave-btn" type="button" onClick={leave}>
-      Leave meeting
-    </button>
+    <main className="waiting-stage">
+      <section className="waiting-panel" aria-labelledby="waiting-heading" aria-live="polite">
+        <div className="waiting-status-row">
+          <span className="waiting-pulse" aria-hidden="true" />
+          <span className="waiting-kicker">Waiting room</span>
+          <span className="waiting-timer">{formatElapsed(elapsedSeconds)}</span>
+        </div>
+
+        <h1 id="waiting-heading" className="waiting-title">
+          Waiting for the host to admit you
+        </h1>
+
+        <p className="waiting-copy">
+          Your request to join <code className="waiting-code">{roomName}</code> is active. Audio and camera stay off until you are admitted.
+        </p>
+      </section>
+    </main>
   );
 }
 
@@ -66,6 +143,7 @@ function HostAdmissionPanel({ roomName, hostIdentity }) {
   const participants = useParticipants();
   const [waiting, setWaiting] = useState([]);
   const [error, setError] = useState("");
+  const [pendingId, setPendingId] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -76,10 +154,13 @@ function HostAdmissionPanel({ roomName, hostIdentity }) {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load participants.");
         if (!cancelled) {
-          setWaiting(data.participants.filter((participant) =>
-            participant.attributes?.role === "guest" &&
-            participant.attributes?.admissionStatus === "waiting"
-          ));
+          setWaiting(
+            data.participants.filter(
+              (participant) =>
+                participant.attributes?.role === "guest" &&
+                participant.attributes?.admissionStatus === "waiting"
+            )
+          );
         }
       } catch (requestError) {
         if (!cancelled) setError(requestError.message);
@@ -96,6 +177,7 @@ function HostAdmissionPanel({ roomName, hostIdentity }) {
 
   const decide = async (participant, action) => {
     setError("");
+    setPendingId(participant.identity);
     try {
       const response = await fetch(
         `/api/rooms/${encodeURIComponent(roomName)}/participants/${encodeURIComponent(participant.identity)}/${action}`,
@@ -106,30 +188,62 @@ function HostAdmissionPanel({ roomName, hostIdentity }) {
       setWaiting((current) => current.filter((item) => item.identity !== participant.identity));
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setPendingId("");
     }
   };
 
   if (!waiting.length && !error) return null;
 
   return (
-    <div className="admission-panel">
-      <div className="admission-heading">
-        <strong>Waiting room</strong>
-        <span>{waiting.length}</span>
+    <aside className="admission-drawer" aria-label="Guest admission requests">
+      <div className="admission-header">
+        <span className="admission-title">Waiting room</span>
+        <span className="admission-badge">{waiting.length}</span>
       </div>
-      {error && <p className="admission-error">{error}</p>}
-      {waiting.map((participant) => (
-        <div className="admission-person" key={participant.identity}>
-          <div>
-            <strong>{participant.name}</strong>
-            <small>Asking to join</small>
-          </div>
-          <button className="reject-btn" type="button" onClick={() => decide(participant, "reject")}>Reject</button>
-          <button className="admit-btn" type="button" onClick={() => decide(participant, "admit")}>Admit</button>
-        </div>
-      ))}
-      <small className="participant-count">{participants.length} in the meeting</small>
-    </div>
+
+      {error && (
+        <p className="admission-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <ul className="admission-list">
+        {waiting.map((participant) => {
+          const isBusy = pendingId === participant.identity;
+          return (
+            <li className="admission-item" key={participant.identity}>
+              <div className="admission-person">
+                <strong>{participant.name}</strong>
+                <span>Asking to join</span>
+              </div>
+              <div className="admission-actions">
+                <button
+                  className="admission-reject-btn"
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => decide(participant, "reject")}
+                >
+                  Reject
+                </button>
+                <button
+                  className="admission-admit-btn"
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => decide(participant, "admit")}
+                >
+                  {isBusy ? "..." : "Admit"}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="admission-footer">
+        {participants.length} {participants.length === 1 ? "person" : "people"} currently in room
+      </p>
+    </aside>
   );
 }
 
@@ -149,9 +263,10 @@ const RoomPage = () => {
 
     const getToken = async () => {
       try {
-        const endpoint = role === "host"
-          ? `/api/rooms/${encodeURIComponent(RoomId)}/host-token`
-          : "/api/rooms/join";
+        const endpoint =
+          role === "host"
+            ? `/api/rooms/${encodeURIComponent(RoomId)}/host-token`
+            : "/api/rooms/join";
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -169,11 +284,40 @@ const RoomPage = () => {
     };
 
     getToken();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [RoomId, role, hostIdentity]);
 
-  if (error) return <div className="room-error" role="alert">{error}</div>;
-  if (!token) return <div className="room-loading">Joining meeting...</div>;
+  const leaveToHome = () => navigate("/", { replace: true });
+
+  if (error) {
+    return (
+      <main className="room-state-screen">
+        <div className="room-state-panel" role="alert">
+          <p className="room-state-kicker">Unable to enter room</p>
+          <h1>Meeting unavailable</h1>
+          <p className="room-state-message">{error}</p>
+          <button type="button" className="room-state-btn" onClick={leaveToHome}>
+            Return to foyer
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!token) {
+    return (
+      <main className="room-state-screen">
+        <div className="room-state-panel" role="status" aria-live="polite">
+          <div className="room-state-spinner" aria-hidden="true" />
+          <p className="room-state-kicker">Connecting</p>
+          <h1>Preparing room {RoomId}</h1>
+          <p className="room-state-message">Establishing an encrypted session...</p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <LiveKitRoom
@@ -184,24 +328,36 @@ const RoomPage = () => {
       audio={false}
       onError={(roomError) => setMediaNotice(roomError.message)}
       onMediaDeviceFailure={(failure, kind) =>
-        setMediaNotice(`Could not access ${kind || "camera or microphone"}. ${failure ? "Check browser permissions and device availability." : ""}`)
+        setMediaNotice(
+          `Could not access ${kind || "camera or microphone"}. ${
+            failure ? "Check browser permissions and device availability." : ""
+          }`
+        )
       }
       data-lk-theme="default"
-      style={{ height: "100vh" }}
+      className="studio-shell"
     >
-      <MeetingLeaveButton onLeave={() => navigate("/", { replace: true })} />
+      <StudioTopBar roomName={RoomId} role={role} onLeave={leaveToHome} />
       <StartAudio label="Enable meeting audio" />
+
       {mediaNotice && (
-        <div className="media-notice" role="status">
+        <div className="studio-notice" role="status">
           <span>{mediaNotice}</span>
-          <button type="button" onClick={() => setMediaNotice("")} aria-label="Dismiss">×</button>
+          <button
+            type="button"
+            onClick={() => setMediaNotice("")}
+            aria-label="Dismiss media notice"
+          >
+            ×
+          </button>
         </div>
       )}
+
       {role === "host" ? (
-        <>
+        <div className="studio-conference-wrap">
           <HostAdmissionPanel roomName={RoomId} hostIdentity={hostIdentity} />
           <VideoConference />
-        </>
+        </div>
       ) : (
         <WaitingRoom roomName={RoomId} participantIdentity={participantIdentity} />
       )}
